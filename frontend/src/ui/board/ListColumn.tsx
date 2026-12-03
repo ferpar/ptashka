@@ -5,17 +5,19 @@ import type { Card } from '../../domain/board/Card'
 import type { Report } from '../common/errors'
 import styles from './Board.module.css'
 import { CardTile } from './CardTile'
-import { listDropTarget } from './dnd'
+import { listDropTarget, type ListPlace } from './dnd'
 
 export function ListColumn(props: { board: Board; list: BoardList; report: Report; onOpenCard: (card: Card) => void }) {
   let column!: HTMLElement
+  let cards!: HTMLDivElement
   const [over, setOver] = createSignal(false)
+  const [place, setPlace] = createSignal<ListPlace | null>(null)
   const [renaming, setRenaming] = createSignal(false)
   const [adding, setAdding] = createSignal(false)
 
   // The whole column is the target, so an empty list is as easy to hit as a full one.
   onMount(() => {
-    if (props.board.canContribute) onCleanup(listDropTarget(column, props.list, setOver))
+    if (props.board.canContribute) onCleanup(listDropTarget(column, cards, props.list, setOver, setPlace))
   })
 
   const rename = async (name: string) => {
@@ -66,7 +68,11 @@ export function ListColumn(props: { board: Board; list: BoardList; report: Repor
         </Show>
       </header>
 
-      <div class={styles.cards}>
+      <div
+        ref={cards}
+        class={styles.cards}
+        classList={{ [styles.lineTop!]: place() === 'first', [styles.lineBottom!]: place() === 'last' }}
+      >
         <For each={props.list.visibleCards}>
           {(card) => <CardTile board={props.board} card={card} onOpen={() => props.onOpenCard(card)} />}
         </For>
