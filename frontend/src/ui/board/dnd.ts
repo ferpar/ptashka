@@ -31,7 +31,7 @@ export function cardDnd(element: HTMLElement, card: Card, onEdge: (edge: Edge | 
   )
 }
 
-/** A list's body: dropping on empty space puts the card at the bottom. */
+/** A whole list column: dropping anywhere but on a card (header, empty space, footer) puts the card at the bottom. */
 export function listDropTarget(element: HTMLElement, list: BoardList, onOver: (over: boolean) => void): () => void {
   return dropTargetForElements({
     element,
