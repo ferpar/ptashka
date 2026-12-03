@@ -5,7 +5,8 @@ import type { Card } from '../../domain/board/Card'
 import type { Report } from '../common/errors'
 import styles from './Board.module.css'
 import { CardTile } from './CardTile'
-import { listDropTarget, type ListPlace } from './dnd'
+import { listDropTarget } from './dnd'
+import type { ListPlace } from './drop'
 
 export function ListColumn(props: { board: Board; list: BoardList; report: Report; onOpenCard: (card: Card) => void }) {
   let column!: HTMLElement

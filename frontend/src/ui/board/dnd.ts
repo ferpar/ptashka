@@ -11,6 +11,7 @@ import type { Edge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/types'
 import type { Board } from '../../domain/board/Board'
 import type { Card } from '../../domain/board/Card'
 import type { BoardList } from '../../domain/board/BoardList'
+import { dropAfter, type ListPlace } from './drop'
 
 type CardDrag = { type: 'card'; cardId: number }
 const isCardDrag = (data: Record<string | symbol, unknown>): data is CardDrag => data.type === 'card'
@@ -33,9 +34,6 @@ export function cardDnd(element: HTMLElement, slot: HTMLElement, card: Card, onE
     }),
   )
 }
-
-/** Where a drop on the list itself (not on a card) puts the card. */
-export type ListPlace = 'first' | 'last'
 
 /**
  * A whole list column: dropping above its cards (on the header) puts the card first; anywhere else
@@ -85,16 +83,12 @@ export function monitorCardDrops(board: Board, move: (card: Card, to: BoardList,
         const onto = board.card(target.data.cardId as number)
         const list = onto && board.listOf(onto)
         if (!onto || !list) return
-        const siblings = list.cards.filter((c) => c !== card)
-        const index = siblings.indexOf(onto)
-        // Near the top edge: goes before `onto`, i.e. after the card before it.
-        const after = extractClosestEdge(target.data) === 'top' ? (siblings[index - 1] ?? null) : onto
-        move(card, list, after)
+        const edge = extractClosestEdge(target.data) === 'top' ? 'top' : 'bottom'
+        move(card, list, dropAfter(list.cards, card, { onto, edge }))
       } else if (target.data.type === 'list-target') {
         const list = board.lists.find((l) => l.id === target.data.listId)
         if (!list) return
-        const siblings = list.cards.filter((c) => c !== card)
-        move(card, list, target.data.place === 'first' ? null : (siblings[siblings.length - 1] ?? null))
+        move(card, list, dropAfter(list.cards, card, { place: target.data.place as ListPlace }))
       }
     },
   })
