@@ -5,9 +5,18 @@
 .headerActions { margin-left: auto; display: flex; gap: 8px; }
 
 /* Lists sit side by side and the board scrolls horizontally, Trello-style. */
-.columns { flex: 1; display: flex; align-items: flex-start; gap: 12px; padding: 0 16px 16px; overflow-x: auto; }
+.columns {
+  --column-width: 272px; /* Every list and the "add a list" column. */
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 16px 16px;
+  overflow-x: auto;
+}
+/* A list's drop zone: its column plus the empty space below it, down to the bottom of the board. */
+.lane { flex: 0 0 var(--column-width); align-self: stretch; }
 .column {
-  flex: 0 0 272px;
   max-height: calc(100vh - 140px);
   display: flex;
   flex-direction: column;
@@ -75,7 +84,7 @@
 
 .addCard { text-align: left; margin-top: 6px; color: var(--muted); }
 .composer { margin-top: 8px; }
-.addList { flex: 0 0 272px; background: var(--surface-2); border-radius: 12px; padding: 8px; }
+.addList { flex: 0 0 var(--column-width); background: var(--surface-2); border-radius: 12px; padding: 8px; }
 .addList > button { width: 100%; text-align: left; }
 
 .activityPanel {
@@ -96,7 +105,6 @@
 .activityItem { display: flex; gap: 8px; font-size: 13px; }
 
 @media (max-width: 640px) {
-  .column, .addList { flex-basis: 85vw; }
-  .columns { scroll-snap-type: x mandatory; }
-  .column { scroll-snap-align: start; }
+  .columns { --column-width: 85vw; scroll-snap-type: x mandatory; }
+  .lane { scroll-snap-align: start; }
 }
