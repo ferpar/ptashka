@@ -14,8 +14,9 @@
   padding: 0 16px 16px;
   overflow-x: auto;
 }
+/* A list's drop zone: its column plus the empty space below it, down to the bottom of the board. */
+.lane { flex: 0 0 var(--column-width); align-self: stretch; }
 .column {
-  flex: 0 0 var(--column-width);
   max-height: calc(100vh - 140px);
   display: flex;
   flex-direction: column;
@@ -105,5 +106,5 @@
 
 @media (max-width: 640px) {
   .columns { --column-width: 85vw; scroll-snap-type: x mandatory; }
-  .column { scroll-snap-align: start; }
+  .lane { scroll-snap-align: start; }
 }

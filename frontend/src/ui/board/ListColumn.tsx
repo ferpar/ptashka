@@ -9,16 +9,17 @@ import { listDropTarget } from './dnd'
 import type { ListPlace } from './drop'
 
 export function ListColumn(props: { board: Board; list: BoardList; report: Report; onOpenCard: (card: Card) => void }) {
-  let column!: HTMLElement
+  let lane!: HTMLDivElement
   let cards!: HTMLDivElement
   const [over, setOver] = createSignal(false)
   const [place, setPlace] = createSignal<ListPlace | null>(null)
   const [renaming, setRenaming] = createSignal(false)
   const [adding, setAdding] = createSignal(false)
 
-  // The whole column is the target, so an empty list is as easy to hit as a full one.
+  // The target is the lane: the column plus the empty space below it, down to the bottom of the
+  // board. So an empty or short list is as easy to hit as a full one.
   onMount(() => {
-    if (props.board.canContribute) onCleanup(listDropTarget(column, cards, props.list, setOver, setPlace))
+    if (props.board.canContribute) onCleanup(listDropTarget(lane, cards, props.list, setOver, setPlace))
   })
 
   const rename = async (name: string) => {
@@ -36,72 +37,74 @@ export function ListColumn(props: { board: Board; list: BoardList; report: Repor
   }
 
   return (
-    <section ref={column} class={styles.column} classList={{ [styles.dropOver!]: over() }} aria-label={props.list.name}>
-      <header class={styles.columnHeader}>
-        <Show
-          when={renaming()}
-          fallback={
-            <h2 onDblClick={() => props.board.canEdit && setRenaming(true)} title={props.board.canEdit ? 'Double-click to rename' : undefined}>
-              {props.list.name}
-            </h2>
-          }
-        >
-          <input
-            value={props.list.name}
-            autofocus
-            maxLength={100}
-            onBlur={(e) => rename(e.currentTarget.value)}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          />
-        </Show>
-        <span class="muted small">{props.list.visibleCards.length}</span>
-        <Show
-          when={props.list.isDone}
-          fallback={
-            <Show when={props.board.canEdit}>
-              <button class="ghost small" title="Cards moved here get completed" onClick={() => props.report(props.board.makeDoneList(props.list))}>
-                Set as done
-              </button>
-            </Show>
-          }
-        >
-          <span class={styles.doneBadge} title="Moving a card here completes it">✓ done list</span>
-        </Show>
-      </header>
-
-      <div
-        ref={cards}
-        class={styles.cards}
-        classList={{ [styles.lineTop!]: place() === 'first', [styles.lineBottom!]: place() === 'last' }}
-      >
-        <For each={props.list.visibleCards}>
-          {(card) => <CardTile board={props.board} card={card} onOpen={() => props.onOpenCard(card)} />}
-        </For>
-      </div>
-
-      <Show when={props.board.canEdit}>
-        <Show when={adding()} fallback={<button class={`ghost ${styles.addCard}`} onClick={() => setAdding(true)}>+ Add a card</button>}>
-          <form class={`stack ${styles.composer}`} onSubmit={addCard}>
-            <textarea
-              name="title"
-              rows="2"
-              placeholder="What needs doing?"
-              maxLength={200}
+    <div ref={lane} class={styles.lane}>
+      <section class={styles.column} classList={{ [styles.dropOver!]: over() }} aria-label={props.list.name}>
+        <header class={styles.columnHeader}>
+          <Show
+            when={renaming()}
+            fallback={
+              <h2 onDblClick={() => props.board.canEdit && setRenaming(true)} title={props.board.canEdit ? 'Double-click to rename' : undefined}>
+                {props.list.name}
+              </h2>
+            }
+          >
+            <input
+              value={props.list.name}
               autofocus
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  e.currentTarget.form?.requestSubmit()
-                }
-              }}
+              maxLength={100}
+              onBlur={(e) => rename(e.currentTarget.value)}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
             />
-            <div class="row">
-              <button class="primary">Add card</button>
-              <button type="button" class="ghost" onClick={() => setAdding(false)}>Cancel</button>
-            </div>
-          </form>
+          </Show>
+          <span class="muted small">{props.list.visibleCards.length}</span>
+          <Show
+            when={props.list.isDone}
+            fallback={
+              <Show when={props.board.canEdit}>
+                <button class="ghost small" title="Cards moved here get completed" onClick={() => props.report(props.board.makeDoneList(props.list))}>
+                  Set as done
+                </button>
+              </Show>
+            }
+          >
+            <span class={styles.doneBadge} title="Moving a card here completes it">✓ done list</span>
+          </Show>
+        </header>
+
+        <div
+          ref={cards}
+          class={styles.cards}
+          classList={{ [styles.lineTop!]: place() === 'first', [styles.lineBottom!]: place() === 'last' }}
+        >
+          <For each={props.list.visibleCards}>
+            {(card) => <CardTile board={props.board} card={card} onOpen={() => props.onOpenCard(card)} />}
+          </For>
+        </div>
+
+        <Show when={props.board.canEdit}>
+          <Show when={adding()} fallback={<button class={`ghost ${styles.addCard}`} onClick={() => setAdding(true)}>+ Add a card</button>}>
+            <form class={`stack ${styles.composer}`} onSubmit={addCard}>
+              <textarea
+                name="title"
+                rows="2"
+                placeholder="What needs doing?"
+                maxLength={200}
+                autofocus
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    e.currentTarget.form?.requestSubmit()
+                  }
+                }}
+              />
+              <div class="row">
+                <button class="primary">Add card</button>
+                <button type="button" class="ghost" onClick={() => setAdding(false)}>Cancel</button>
+              </div>
+            </form>
+          </Show>
         </Show>
-      </Show>
-    </section>
+      </section>
+    </div>
   )
 }

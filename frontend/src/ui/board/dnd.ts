@@ -37,7 +37,8 @@ export function cardDnd(element: HTMLElement, slot: HTMLElement, card: Card, onE
 
 /**
  * A whole list column: dropping above its cards (on the header) puts the card first; anywhere else
- * that isn't a card (empty space, footer), last. `onPlace` gets null while a card inside is the target.
+ * that isn't a card (empty space, footer, below the column), last. `onPlace` gets null while a card
+ * inside is the target.
  */
 export function listDropTarget(
   element: HTMLElement,
