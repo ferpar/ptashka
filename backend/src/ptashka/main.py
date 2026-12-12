@@ -22,6 +22,7 @@ from ptashka.api.checklist import router as checklist_router
 from ptashka.api.comments import router as comments_router
 from ptashka.api.labels import router as labels_router
 from ptashka.api.lists import router as lists_router
+from ptashka.api.routines import router as routines_router
 from ptashka.api.tokens import router as tokens_router
 from ptashka.auth.jwt import JWT_SECRET_KEY
 from ptashka.auth.password import BCRYPT_ROUNDS
@@ -49,6 +50,7 @@ app.include_router(boards_router)
 app.include_router(lists_router)
 app.include_router(cards_router)
 app.include_router(labels_router)
+app.include_router(routines_router)
 app.include_router(checklist_router)
 app.include_router(comments_router)
 app.include_router(activity_router)

@@ -5,6 +5,7 @@ Groups:
 - **Accounts**: User, RefreshToken, ApiToken.
 - **Boards**: Board, BoardMember (who can see/edit a board), BoardList (a column), Card.
 - **Card details**: Label + CardLabel, CardAssignee, ChecklistItem, Comment.
+- **Routines**: Routine + RoutineLabel, RoutineAssignee: regular work, turned into cards on demand.
 - **Activity**: an append-only log of what happened on each board.
 """
 
@@ -15,6 +16,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     DateTime,
     Dialect,
     Enum,
@@ -180,6 +182,13 @@ class Board(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     # Archived boards are hidden from the board list but keep all their data.
     archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    # When cards were last generated from the board's routines, and by whom: shown before
+    # generating again, as the only guard against doing it twice (generating never blocks).
+    routines_generated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    routines_generated_by_id: Mapped[int | None] = mapped_column(
+        # Named, so the migration that adds it to an existing table can also drop it.
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_boards_routines_generated_by")
+    )
 
     # passive_deletes=True on these relationships: when a parent is deleted, let the database's
     # ON DELETE CASCADE remove the children in one statement, instead of SQLAlchemy loading every
@@ -193,6 +202,8 @@ class Board(Base):
     labels: Mapped[list["Label"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True, order_by="Label.name"
     )
+    # Spelled out: boards has two foreign keys to users (created_by_id is the other).
+    routines_generated_by: Mapped[User | None] = relationship(foreign_keys=[routines_generated_by_id])
 
 
 class BoardMember(Base):
@@ -416,6 +427,77 @@ class Comment(Base):
     edited_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
     author: Mapped[User | None] = relationship()
+
+
+# ── Routines ──
+
+
+class Routine(Base):
+    """Regular work kept on a board ("Gym", 3 cards each time), turned into cards on demand.
+
+    Generated cards are plain copies with no link back here (docs/adr/0001-generated-cards-are-plain-cards.md),
+    so editing or deleting a routine never touches cards already on the board.
+    """
+
+    __tablename__ = "routines"
+    __table_args__ = (
+        UniqueConstraint("id", "board_id", name="uq_routines_id_board"),  # For the link tables' composite FKs.
+        CheckConstraint("count BETWEEN 1 AND 20", name="ck_routines_count"),
+        Index("ix_routines_board_position", "board_id", "position"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    board_id: Mapped[int] = mapped_column(ForeignKey("boards.id", ondelete="CASCADE"))
+    # 190, not 200: room for " (20/20)" in the generated cards' titles.
+    title: Mapped[str] = mapped_column(String(190))
+    description: Mapped[str | None] = mapped_column(Text)  # Markdown, copied to each card.
+    count: Mapped[int]  # Cards made each time cards are generated.
+    position: Mapped[float] = mapped_column(Float)  # Ordered like lists (services/ordering.py).
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+    label_links: Mapped[list["RoutineLabel"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+    assignee_links: Mapped[list["RoutineAssignee"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
+    @property
+    def label_ids(self) -> list[int]:
+        return sorted(link.label_id for link in self.label_links)
+
+    @property
+    def assignee_ids(self) -> list[int]:
+        return sorted(link.user_id for link in self.assignee_links)
+
+
+class RoutineLabel(Base):
+    """Like CardLabel: board_id in both composite FKs keeps the label on the routine's board, and
+    deleting the label removes it from every routine."""
+
+    __tablename__ = "routine_labels"
+    __table_args__ = (
+        ForeignKeyConstraint(["routine_id", "board_id"], ["routines.id", "routines.board_id"], ondelete="CASCADE"),
+        ForeignKeyConstraint(["label_id", "board_id"], ["labels.id", "labels.board_id"], ondelete="CASCADE"),
+    )
+
+    routine_id: Mapped[int] = mapped_column(primary_key=True)
+    label_id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    board_id: Mapped[int]
+
+
+class RoutineAssignee(Base):
+    """Like CardAssignee: only members can be assigned, and leaving the board removes them."""
+
+    __tablename__ = "routine_assignees"
+    __table_args__ = (
+        ForeignKeyConstraint(["routine_id", "board_id"], ["routines.id", "routines.board_id"], ondelete="CASCADE"),
+        ForeignKeyConstraint(
+            ["board_id", "user_id"], ["board_members.board_id", "board_members.user_id"], ondelete="CASCADE"
+        ),
+        # Leaving a board deletes by (board_id, user_id): index it so that cascade doesn't scan.
+        Index("ix_routine_assignees_member", "board_id", "user_id"),
+    )
+
+    routine_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(primary_key=True)
+    board_id: Mapped[int]
 
 
 # ── Activity ──

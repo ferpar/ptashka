@@ -6,14 +6,17 @@ import type {
   CardDetailDTO,
   CardSearchResponseDTO,
   CommentDTO,
+  GenerateResponseDTO,
   LabelColor,
   LabelDTO,
   ListDTO,
+  RoutineDTO,
+  RoutineListDTO,
 } from '../../api/dtos'
 import type { HttpClient } from '../../api/http'
 import type { BoardRepository, CardSearch } from './BoardRepository'
-import { toActivity, toBoardData, toBoardSummary, toCardData, toComment, toSearchHit } from './mappers'
-import type { CardChanges } from './types'
+import { toActivity, toBoardData, toBoardSummary, toCardData, toComment, toRoutine, toRoutinesData, toSearchHit } from './mappers'
+import type { CardChanges, GenerateRequest, RoutineFields } from './types'
 
 /** BoardRepository over the REST API. The only place that knows URLs and wire formats. */
 export class HttpBoardRepository implements BoardRepository {
@@ -120,4 +123,39 @@ export class HttpBoardRepository implements BoardRepository {
     })
     return cards.map(toSearchHit)
   }
+
+  async listRoutines(boardId: number) {
+    return toRoutinesData(await this.http.get<RoutineListDTO>(`/api/boards/${boardId}/routines`))
+  }
+  async createRoutine(boardId: number, fields: RoutineFields) {
+    return toRoutine(await this.http.post<RoutineDTO>(`/api/boards/${boardId}/routines`, routineBody(fields)))
+  }
+  async updateRoutine(routineId: number, changes: Partial<RoutineFields>) {
+    return toRoutine(await this.http.patch<RoutineDTO>(`/api/routines/${routineId}`, routineBody(changes)))
+  }
+  async moveRoutine(routineId: number, afterId: number | null) {
+    await this.http.post(`/api/routines/${routineId}/move`, { after_id: afterId })
+  }
+  async deleteRoutine(routineId: number) {
+    await this.http.delete(`/api/routines/${routineId}`)
+  }
+  async generateCards(boardId: number, request: GenerateRequest) {
+    const dto = await this.http.post<GenerateResponseDTO>(`/api/boards/${boardId}/routines/generate`, {
+      routine_ids: request.routineIds,
+      list_id: request.listId,
+      label_ids: request.labelIds,
+    })
+    return { listId: dto.list_id, cards: dto.cards.map(toCardData) }
+  }
+}
+
+/** Only what's set: absent means "leave alone" on the server (and null clears the description). */
+function routineBody(fields: Partial<RoutineFields>): Record<string, unknown> {
+  const body: Record<string, unknown> = {}
+  if (fields.title !== undefined) body.title = fields.title
+  if (fields.description !== undefined) body.description = fields.description
+  if (fields.count !== undefined) body.count = fields.count
+  if (fields.labelIds !== undefined) body.label_ids = fields.labelIds
+  if (fields.assigneeIds !== undefined) body.assignee_ids = fields.assigneeIds
+  return body
 }

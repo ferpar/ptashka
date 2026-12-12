@@ -8,6 +8,8 @@ Ptashka is a Trello-like task manager: shared boards → lists → cards, for pe
 `backend/` (FastAPI, the focus, and a learning project), `frontend/` (SolidJS, types generated from the backend's
 OpenAPI schema) and `mcp-server/` (MCP tools for agents, over the REST API). Architecture mirrors the sibling
 repo `../learno`; when in doubt, follow its conventions. Running, deploying (Coolify) and agent setup: `README.md`.
+Domain language: `GLOSSARY.md` (use its terms, e.g. **Routine**, never "recurring activity": **Activity** is the
+history log). Decisions that would surprise a reader: `docs/adr/`.
 
 ## Commands
 
@@ -107,6 +109,12 @@ Ports: backend 8020, Vite 3020, frontend container 3021.
 - Search: `GET /api/cards` (`services/search_service.py`, a query object: `CardFilters` → one WHERE per set
   filter). Always joined to the caller's memberships (that join is the permission check). Link-table filters
   use EXISTS (no duplicate rows); LIKE wildcards in `q` are escaped. Offset pagination with limit+1.
+- Routines (`Routine` + `RoutineLabel`/`RoutineAssignee`, same composite-FK pattern as cards, so deleted
+  labels and departed members drop out): regular work per board, ordered like lists (board lock).
+  `POST /api/boards/{id}/routines/generate` makes `count` cards per chosen routine ("Gym (1/3)"…) at the bottom
+  of a list (default: leftmost non-done, non-archived; never the done list), all or nothing, one ordinary
+  `card.created` each; `Board.routines_generated_at/_by` is the only guard against generating twice.
+  Generated cards keep no link to their routine (ADR 0001). Rules: `services/routine_rules.py`.
 - Done list: at most one `BoardList.is_done` per board (partial unique index). Moving a card into it sets
   `completed_at`, moving out clears it; `PATCH {"completed": …}` still works anywhere.
 - Concurrency: operations that read siblings then write positions lock the parent row first
@@ -126,7 +134,8 @@ Ports: backend 8020, Vite 3020, frontend container 3021.
   no board access. A board always keeps ≥1 owner (`LastOwnerError`).
 - **Functional core, imperative shell**: decisions with several cases live in pure functions (no session,
   no clock: pass `now`), unit-tested with explicit, table-driven specs; services stay thin (load → decide →
-  save). So far: `services/ordering.py`, `services/card_rules.py` (done-list completion), `auth/policy.py`.
+  save). So far: `services/ordering.py`, `services/card_rules.py` (done-list completion), `services/routine_rules.py`
+  (generated titles, target list), `auth/policy.py`.
   Write the expected tables by hand in the tests, never derived from the code's own tables.
 - Ordering: float `position` with gaps (`services/ordering.py`: pure `position_at`/`spread`, plus `place`). Moves take
   `{after_id}` (null = first) and the server computes the midpoint, renumbering siblings when the gap collapses.

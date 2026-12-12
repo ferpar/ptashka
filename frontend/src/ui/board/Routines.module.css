@@ -1,0 +1,10 @@
+.routine { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); flex-wrap: wrap; }
+.routine strong { flex: 1; min-width: 120px; word-break: break-word; }
+.count { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.form { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: 8px; background: var(--surface-2); }
+.toggleChip { background: transparent; border: 2px solid var(--chip); padding: 2px 10px; font-size: 12px; font-weight: 600; }
+.toggleChip.on { background: var(--chip); color: #172b4d; }
+.person { display: flex; align-items: center; gap: 6px; background: transparent; border: 1px solid var(--border); padding: 3px 10px 3px 3px; border-radius: 999px; }
+.person.on { border-color: var(--primary); background: var(--surface-3); }
+.check { display: flex; align-items: center; gap: 8px; }
+.preview { font-weight: 600; }

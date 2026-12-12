@@ -331,6 +331,64 @@ class CommentRequest(BaseModel):
     body: str = Field(min_length=1, max_length=10000)
 
 
+# ── Routines ──
+
+class RoutineSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    board_id: int
+    title: str
+    description: str | None
+    # Cards made each time cards are generated (not "per week": nothing here knows about weeks).
+    count: int
+    position: float
+    label_ids: list[int]
+    assignee_ids: list[int]
+
+
+class RoutineListResponse(BaseModel):
+    routines: list[RoutineSchema]
+    # Where Generate puts cards unless told otherwise: the leftmost list that isn't archived or the
+    # done list (None: there's no such list). The server decides it, so clients don't repeat the rule.
+    default_list_id: int | None
+    last_generated_at: datetime | None
+    last_generated_by: UserPublic | None
+
+
+class RoutineCreateRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=190)
+    description: str | None = Field(default=None, max_length=20000)
+    count: int = Field(default=1, ge=1, le=20)
+    label_ids: list[int] = Field(default_factory=list[int], max_length=50)
+    assignee_ids: list[int] = Field(default_factory=list[int], max_length=50)  # Board members only.
+
+
+class RoutineUpdateRequest(BaseModel):
+    """Absent fields stay as they are. label_ids / assignee_ids replace the whole set."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=190)
+    description: str | None = Field(default=None, max_length=20000)  # null clears
+    count: int | None = Field(default=None, ge=1, le=20)
+    label_ids: list[int] | None = Field(default=None, max_length=50)
+    assignee_ids: list[int] | None = Field(default=None, max_length=50)
+
+
+class GenerateRequest(BaseModel):
+    """Create cards from some of the board's routines, all or nothing."""
+
+    routine_ids: list[int] = Field(min_length=1, max_length=200)
+    # null: the board's default list (RoutineListResponse.default_list_id).
+    list_id: int | None = None
+    # Put on every generated card, on top of each routine's own labels.
+    label_ids: list[int] = Field(default_factory=list[int], max_length=50)
+
+
+class GenerateResponse(BaseModel):
+    list_id: int
+    cards: list[CardSchema]  # In the order they were added to the bottom of the list.
+
+
 # ── API tokens ──
 
 

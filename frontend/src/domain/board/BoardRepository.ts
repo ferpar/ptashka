@@ -9,8 +9,12 @@ import type {
   CardData,
   CardSearchHit,
   Comment,
+  GenerateRequest,
   Label,
   ListData,
+  Routine,
+  RoutineFields,
+  RoutinesData,
 } from './types'
 
 export interface CardSearch {
@@ -53,4 +57,13 @@ export interface BoardRepository {
   removeMember(boardId: number, userId: number): Promise<void>
 
   searchCards(search: CardSearch): Promise<CardSearchHit[]>
+
+  listRoutines(boardId: number): Promise<RoutinesData>
+  createRoutine(boardId: number, fields: RoutineFields): Promise<Routine>
+  updateRoutine(routineId: number, changes: Partial<RoutineFields>): Promise<Routine>
+  /** Right after routine `afterId` (null: first). */
+  moveRoutine(routineId: number, afterId: number | null): Promise<void>
+  deleteRoutine(routineId: number): Promise<void>
+  /** All or nothing: the new cards, in the order they were added to the bottom of the list. */
+  generateCards(boardId: number, request: GenerateRequest): Promise<{ listId: number; cards: CardData[] }>
 }

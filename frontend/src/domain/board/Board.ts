@@ -4,7 +4,8 @@ import { ApiError } from '../../api/http'
 import { BoardList } from './BoardList'
 import type { BoardRepository } from './BoardRepository'
 import { Card } from './Card'
-import type { BoardData, CardChanges, Label, Member } from './types'
+import { Routines } from './Routines'
+import type { BoardData, CardChanges, CardData, Label, Member } from './types'
 
 /** The card changed on the server since it was loaded; it has been reloaded with the latest version. */
 export class ConflictError extends Error {
@@ -106,6 +107,13 @@ export class Board {
     return card
   }
 
+  /** Cards the server just created (e.g. generated from routines), added at the bottom of their list. */
+  addCards(listId: number, cards: CardData[]): void {
+    const list = this.lists.find((l) => l.id === listId)
+    if (!list) return
+    for (const data of cards) list.append(this.upsertCard(data))
+  }
+
   /**
    * Move `card` into `to`, right after `after` (null: top). The UI updates immediately; if the
    * server refuses, the card goes back where it was and the error is re-thrown for the UI to show.
@@ -196,6 +204,12 @@ export class Board {
       this.name$[1](previous)
       throw err
     }
+  }
+
+  async loadRoutines(): Promise<Routines> {
+    const routines = new Routines(this, this.repo)
+    await routines.reload()
+    return routines
   }
 
   // ── Lists, labels, members ──

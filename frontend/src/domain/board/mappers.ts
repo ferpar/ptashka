@@ -8,8 +8,20 @@ import type {
   CardSearchHitDTO,
   ChecklistItemDTO,
   CommentDTO,
+  RoutineDTO,
+  RoutineListDTO,
 } from '../../api/dtos'
-import type { ActivityEntry, BoardData, BoardSummary, CardData, CardSearchHit, ChecklistItem, Comment } from './types'
+import type {
+  ActivityEntry,
+  BoardData,
+  BoardSummary,
+  CardData,
+  CardSearchHit,
+  ChecklistItem,
+  Comment,
+  Routine,
+  RoutinesData,
+} from './types'
 
 const date = (iso: string): Date => new Date(iso)
 const maybeDate = (iso: string | null | undefined): Date | null => (iso ? new Date(iso) : null)
@@ -84,4 +96,21 @@ export const toSearchHit = (dto: CardSearchHitDTO): CardSearchHit => ({
   ...toCardData(dto),
   boardName: dto.board_name,
   listName: dto.list_name,
+})
+
+export const toRoutine = (dto: RoutineDTO): Routine => ({
+  id: dto.id,
+  title: dto.title,
+  description: dto.description ?? null,
+  count: dto.count,
+  labelIds: dto.label_ids,
+  assigneeIds: dto.assignee_ids,
+})
+
+export const toRoutinesData = (dto: RoutineListDTO): RoutinesData => ({
+  routines: dto.routines.map(toRoutine),
+  defaultListId: dto.default_list_id ?? null,
+  lastGenerated: dto.last_generated_at
+    ? { at: date(dto.last_generated_at), by: dto.last_generated_by?.display_name ?? null }
+    : null,
 })

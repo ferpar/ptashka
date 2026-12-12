@@ -306,6 +306,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{board_id}/routines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Routines
+         * @description The board's routines in order, where Generate puts cards by default, and when it last ran.
+         */
+        get: operations["list_routines_api_boards__board_id__routines_get"];
+        put?: never;
+        /**
+         * Create Routine
+         * @description Add a routine at the end of the board's routines.
+         */
+        post: operations["create_routine_api_boards__board_id__routines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{board_id}/routines/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Cards
+         * @description Create cards from the chosen routines at the bottom of a list, all or nothing: if anything is
+         *     wrong (an archived list, a label from another board...) no card is created.
+         */
+        post: operations["generate_cards_api_boards__board_id__routines_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/{board_id}/activity": {
         parameters: {
             query?: never;
@@ -578,6 +623,47 @@ export interface paths {
         head?: never;
         /** Update Label */
         patch: operations["update_label_api_labels__label_id__patch"];
+        trace?: never;
+    };
+    "/api/routines/{routine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Routine
+         * @description Delete for good. Cards generated from it stay: they're ordinary cards.
+         */
+        delete: operations["delete_routine_api_routines__routine_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Routine
+         * @description Change fields; `label_ids` / `assignee_ids`, when sent, replace the whole set.
+         */
+        patch: operations["update_routine_api_routines__routine_id__patch"];
+        trace?: never;
+    };
+    "/api/routines/{routine_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Routine */
+        post: operations["move_routine_api_routines__routine_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/checklist-items/{item_id}": {
@@ -1144,6 +1230,25 @@ export interface components {
             /** Edited At */
             edited_at: string | null;
         };
+        /**
+         * GenerateRequest
+         * @description Create cards from some of the board's routines, all or nothing.
+         */
+        GenerateRequest: {
+            /** Routine Ids */
+            routine_ids: number[];
+            /** List Id */
+            list_id?: number | null;
+            /** Label Ids */
+            label_ids?: number[];
+        };
+        /** GenerateResponse */
+        GenerateResponse: {
+            /** List Id */
+            list_id: number;
+            /** Cards */
+            cards: components["schemas"]["CardSchema"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1311,6 +1416,67 @@ export interface components {
             user: components["schemas"]["UserSchema"];
             /** Message */
             message: string;
+        };
+        /** RoutineCreateRequest */
+        RoutineCreateRequest: {
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count: number;
+            /** Label Ids */
+            label_ids?: number[];
+            /** Assignee Ids */
+            assignee_ids?: number[];
+        };
+        /** RoutineListResponse */
+        RoutineListResponse: {
+            /** Routines */
+            routines: components["schemas"]["RoutineSchema"][];
+            /** Default List Id */
+            default_list_id: number | null;
+            /** Last Generated At */
+            last_generated_at: string | null;
+            last_generated_by: components["schemas"]["UserPublic"] | null;
+        };
+        /** RoutineSchema */
+        RoutineSchema: {
+            /** Id */
+            id: number;
+            /** Board Id */
+            board_id: number;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /** Count */
+            count: number;
+            /** Position */
+            position: number;
+            /** Label Ids */
+            label_ids: number[];
+            /** Assignee Ids */
+            assignee_ids: number[];
+        };
+        /**
+         * RoutineUpdateRequest
+         * @description Absent fields stay as they are. label_ids / assignee_ids replace the whole set.
+         */
+        RoutineUpdateRequest: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Count */
+            count?: number | null;
+            /** Label Ids */
+            label_ids?: number[] | null;
+            /** Assignee Ids */
+            assignee_ids?: number[] | null;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -2124,6 +2290,107 @@ export interface operations {
             };
         };
     };
+    list_routines_api_boards__board_id__routines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_routine_api_boards__board_id__routines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_cards_api_boards__board_id__routines_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     board_activity_api_boards__board_id__activity_get: {
         parameters: {
             query?: {
@@ -2744,6 +3011,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabelSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_routine_api_routines__routine_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_routine_api_routines__routine_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_routine_api_routines__routine_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineSchema"];
                 };
             };
             /** @description Validation Error */

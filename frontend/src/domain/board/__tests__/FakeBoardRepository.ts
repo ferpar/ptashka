@@ -1,6 +1,6 @@
 import { ApiError } from '../../../api/http'
 import type { BoardRepository } from '../BoardRepository'
-import type { BoardData, CardChanges, CardData } from '../types'
+import type { BoardData, CardChanges, CardData, GenerateRequest, Routine, RoutineFields, RoutinesData } from '../types'
 
 export function cardData(overrides: Partial<CardData> & { id: number; listId: number }): CardData {
   return {
@@ -28,6 +28,10 @@ export class FakeBoardRepository implements Partial<BoardRepository> {
   failNextMove = false
   failNextBoardUpdate = false
   cards = new Map<number, CardData>()
+  routines: Routine[] = []
+  lastGenerated: RoutinesData['lastGenerated'] = null
+  failNextGenerate = false
+  private nextId = 100
 
   constructor(private readonly board: BoardData) {
     for (const list of board.lists) for (const card of list.cards) this.cards.set(card.id, { ...card })
@@ -69,6 +73,52 @@ export class FakeBoardRepository implements Partial<BoardRepository> {
     const updated = { ...card, title: changes.title ?? card.title, version: card.version + 1 }
     this.cards.set(cardId, updated)
     return { ...updated }
+  }
+
+  // Routines: just enough server to store them. Generating returns one card per routine, titled
+  // after it; the real numbering rules are the server's (tested there), not the client's.
+
+  async listRoutines(): Promise<RoutinesData> {
+    return { routines: this.routines.map((r) => ({ ...r })), defaultListId: 10, lastGenerated: this.lastGenerated }
+  }
+
+  async createRoutine(_boardId: number, fields: RoutineFields): Promise<Routine> {
+    const routine = { id: this.nextId++, ...fields }
+    this.routines.push(routine)
+    return { ...routine }
+  }
+
+  async updateRoutine(routineId: number, changes: Partial<RoutineFields>): Promise<Routine> {
+    const routine = this.routines.find((r) => r.id === routineId)!
+    Object.assign(routine, changes)
+    return { ...routine }
+  }
+
+  async moveRoutine(routineId: number, afterId: number | null): Promise<void> {
+    this.calls.push(`move routine ${routineId} after ${afterId}`)
+    const routine = this.routines.find((r) => r.id === routineId)!
+    const rest = this.routines.filter((r) => r !== routine)
+    const index = afterId === null ? 0 : rest.findIndex((r) => r.id === afterId) + 1
+    this.routines = [...rest.slice(0, index), routine, ...rest.slice(index)]
+  }
+
+  async deleteRoutine(routineId: number): Promise<void> {
+    this.routines = this.routines.filter((r) => r.id !== routineId)
+  }
+
+  async generateCards(_boardId: number, request: GenerateRequest): Promise<{ listId: number; cards: CardData[] }> {
+    this.calls.push(`generate ${request.routineIds.join(',')} → list ${request.listId} labels ${request.labelIds.join(',')}`)
+    if (this.failNextGenerate) {
+      this.failNextGenerate = false
+      throw new ApiError('To do is archived: pick another list', 422)
+    }
+    const listId = request.listId ?? 10
+    const cards = this.routines
+      .filter((r) => request.routineIds.includes(r.id))
+      .map((r) => cardData({ id: this.nextId++, listId, title: r.title, labelIds: [...r.labelIds, ...request.labelIds] }))
+    for (const card of cards) this.cards.set(card.id, card)
+    this.lastGenerated = { at: new Date(), by: 'Olena' }
+    return { listId, cards }
   }
 
   asRepository(): BoardRepository {

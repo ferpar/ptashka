@@ -11,6 +11,7 @@ import { BoardTitle } from './BoardTitle'
 import { CardModal } from './CardModal'
 import { monitorCardDrops } from './dnd'
 import { ListColumn } from './ListColumn'
+import { RoutinesPanel } from './RoutinesPanel'
 
 export function BoardPage() {
   const params = useParams<{ id: string }>()
@@ -20,6 +21,7 @@ export function BoardPage() {
   const [board] = createResource(() => Number(params.id), (id) => Board.load(repo, id))
   const [showActivity, setShowActivity] = createSignal(false)
   const [showSettings, setShowSettings] = createSignal(false)
+  const [showRoutines, setShowRoutines] = createSignal(false)
 
   // The open card lives in the URL (?card=12), so it can be linked to (My tasks does).
   const openCard = () => {
@@ -48,6 +50,7 @@ export function BoardPage() {
             <span class="muted small">You are {b().myRole === 'owner' ? 'an' : 'a'} {b().myRole}</span>
             <div class={styles.headerActions}>
               <button onClick={() => setShowActivity((v) => !v)}>Activity</button>
+              <button onClick={() => setShowRoutines(true)}>Routines</button>
               <Show when={b().canEdit}>
                 <button onClick={() => setShowSettings(true)}>Members & labels</button>
               </Show>
@@ -71,6 +74,9 @@ export function BoardPage() {
           </Show>
           <Show when={showSettings()}>
             <BoardSettings board={b()} onClose={() => setShowSettings(false)} />
+          </Show>
+          <Show when={showRoutines()}>
+            <RoutinesPanel board={b()} onClose={() => setShowRoutines(false)} />
           </Show>
           <errors.Banner />
         </div>

@@ -89,6 +89,33 @@ export interface CardSearchHit extends CardData {
   listName: string
 }
 
+/** Regular work kept on a board; generating turns it into `count` cards (see GLOSSARY.md). */
+export interface Routine {
+  id: number
+  title: string
+  description: string | null
+  count: number
+  labelIds: number[]
+  assigneeIds: number[]
+}
+
+/** What a routine is made of: sent whole when creating, partly when editing. */
+export type RoutineFields = Omit<Routine, 'id'>
+
+export interface RoutinesData {
+  routines: Routine[]
+  /** Where cards go unless another list is chosen (the server decides; null: nowhere). */
+  defaultListId: number | null
+  lastGenerated: { at: Date; by: string | null } | null
+}
+
+export interface GenerateRequest {
+  routineIds: number[]
+  listId: number | null
+  /** Put on every generated card, on top of each routine's own labels. */
+  labelIds: number[]
+}
+
 /** What a card PATCH may change (camelCase; the repository converts). */
 export interface CardChanges {
   title?: string

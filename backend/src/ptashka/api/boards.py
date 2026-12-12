@@ -15,6 +15,8 @@ from ptashka.models.schemas import (
     BoardListResponse,
     BoardSummary,
     BoardUpdateRequest,
+    GenerateRequest,
+    GenerateResponse,
     LabelCreateRequest,
     LabelListResponse,
     LabelSchema,
@@ -25,10 +27,15 @@ from ptashka.models.schemas import (
     MemberListResponse,
     MemberSchema,
     MemberUpdateRequest,
+    RoutineCreateRequest,
+    RoutineListResponse,
+    RoutineSchema,
+    UserPublic,
 )
 from ptashka.api.activity import Limit, page
 from ptashka.api.presenters import card_schema
-from ptashka.services import activity_service, board_service, card_service, label_service
+from ptashka.services import activity_service, board_service, card_service, label_service, routine_service
+from ptashka.services.card_service import CardStats
 
 router = APIRouter(prefix="/api/boards", tags=["boards"])
 
@@ -224,6 +231,59 @@ def create_label(
     except label_service.LabelExistsError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     return LabelSchema.model_validate(label)
+
+
+# ── Routines on a board ──
+
+
+@router.get("/{board_id}/routines", response_model=RoutineListResponse)
+def list_routines(
+    db: DbSession,
+    access: BoardAccess = Depends(board_access(BoardRole.VIEWER)),
+) -> RoutineListResponse:
+    """The board's routines in order, where Generate puts cards by default, and when it last ran."""
+    board = access.board
+    by = board.routines_generated_by
+    return RoutineListResponse(
+        routines=[RoutineSchema.model_validate(r) for r in routine_service.routines_for_board(db, board.id)],
+        default_list_id=routine_service.default_list_id(db, board.id),
+        last_generated_at=board.routines_generated_at,
+        last_generated_by=UserPublic.model_validate(by) if by else None,
+    )
+
+
+@router.post("/{board_id}/routines", response_model=RoutineSchema, status_code=status.HTTP_201_CREATED)
+def create_routine(
+    db: DbSession,
+    request: RoutineCreateRequest,
+    access: BoardAccess = Depends(board_access(BoardRole.EDITOR)),
+) -> RoutineSchema:
+    """Add a routine at the end of the board's routines."""
+    try:
+        routine = routine_service.create_routine(db, access.board, request.model_dump())
+    except routine_service.NotOnBoardError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+    return RoutineSchema.model_validate(routine)
+
+
+@router.post("/{board_id}/routines/generate", response_model=GenerateResponse, status_code=status.HTTP_201_CREATED)
+def generate_cards(
+    db: DbSession,
+    request: GenerateRequest,
+    access: BoardAccess = Depends(board_access(BoardRole.EDITOR)),
+) -> GenerateResponse:
+    """Create cards from the chosen routines at the bottom of a list, all or nothing: if anything is
+    wrong (an archived list, a label from another board...) no card is created."""
+    try:
+        board_list, cards = routine_service.generate(
+            db, access.user, access.board, request.routine_ids, request.list_id, request.label_ids
+        )
+    except routine_service.BoardArchivedError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    except (routine_service.NotOnBoardError, board_service.InvalidMoveError) as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+    # New cards have no checklist items or comments yet: no need to count them.
+    return GenerateResponse(list_id=board_list.id, cards=[card_schema(c, CardStats()) for c in cards])
 
 
 # ── Activity ──

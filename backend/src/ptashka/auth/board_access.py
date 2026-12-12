@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from ptashka.auth import policy
 from ptashka.auth.dependencies import get_current_user
 from ptashka.db.database import DbSession
-from ptashka.models.db import Board, BoardList, BoardMember, BoardRole, Card, ChecklistItem, Comment, Label, User
+from ptashka.models.db import Board, BoardList, BoardMember, BoardRole, Card, ChecklistItem, Comment, Label, Routine, User
 
 
 @dataclass
@@ -49,6 +49,12 @@ class CardAccess:
 @dataclass
 class LabelAccess:
     label: Label
+    access: BoardAccess
+
+
+@dataclass
+class RoutineAccess:
+    routine: Routine
     access: BoardAccess
 
 
@@ -163,6 +169,22 @@ def label_access(minimum: BoardRole) -> Callable[..., LabelAccess]:
         access = _check_child(db, user, label.board_id if label else None, minimum, "Label")
         assert label is not None
         return LabelAccess(label=label, access=access)
+
+    return dependency
+
+
+def routine_access(minimum: BoardRole) -> Callable[..., RoutineAccess]:
+    """Dependency for routes with a `{routine_id}` path parameter."""
+
+    def dependency(
+        db: DbSession,
+        routine_id: int,
+        user: User = Depends(get_current_user),
+    ) -> RoutineAccess:
+        routine = db.get(Routine, routine_id)
+        access = _check_child(db, user, routine.board_id if routine else None, minimum, "Routine")
+        assert routine is not None
+        return RoutineAccess(routine=routine, access=access)
 
     return dependency
 
