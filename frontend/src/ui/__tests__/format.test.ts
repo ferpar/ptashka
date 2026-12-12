@@ -13,6 +13,15 @@ describe('format', () => {
     expect(describeActivity(entry('member.removed', { user_name: 'Bob', left: true }))).toBe('left the board')
   })
 
+  it('describes board updates: a rename with its old and new name, a description edit without', () => {
+    const renamed = { changed: ['name'], from: { name: 'Home' }, to: { name: 'Work' } }
+    expect(describeActivity(entry('board.updated', renamed))).toBe('renamed the board from “Home” to “Work”')
+    expect(describeActivity(entry('board.updated', { changed: ['description'], from: {}, to: {} })))
+      .toBe('edited the board description')
+    expect(describeActivity(entry('board.updated', { ...renamed, changed: ['description', 'name'] })))
+      .toBe('renamed the board from “Home” to “Work” and edited its description')
+  })
+
   it('round-trips datetime-local values through real instants', () => {
     const d = new Date(2026, 11, 1, 9, 30)
     expect(fromLocalInput(toLocalInput(d))).toEqual(d)

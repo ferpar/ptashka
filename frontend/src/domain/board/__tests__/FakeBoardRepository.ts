@@ -26,6 +26,7 @@ export function cardData(overrides: Partial<CardData> & { id: number; listId: nu
 export class FakeBoardRepository implements Partial<BoardRepository> {
   calls: string[] = []
   failNextMove = false
+  failNextBoardUpdate = false
   cards = new Map<number, CardData>()
 
   constructor(private readonly board: BoardData) {
@@ -34,6 +35,14 @@ export class FakeBoardRepository implements Partial<BoardRepository> {
 
   async getBoard(): Promise<BoardData> {
     return this.board
+  }
+
+  async updateBoard(boardId: number, changes: { name?: string }): Promise<void> {
+    this.calls.push(`update board ${boardId} name=${changes.name}`)
+    if (this.failNextBoardUpdate) {
+      this.failNextBoardUpdate = false
+      throw new ApiError('Forbidden', 403)
+    }
   }
 
   async getCard(cardId: number): Promise<CardData> {

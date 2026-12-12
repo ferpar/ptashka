@@ -158,8 +158,8 @@ class BoardRole(str, PyEnum):
     # + work on cards without managing them: move cards, complete/reopen, tick checklist items,
     # comment, assign/unassign *themselves*. Meant for people (or agents) doing the tasks.
     CONTRIBUTOR = "contributor"
-    EDITOR = "editor"  # + create/edit/archive cards, lists, labels, checklists; assign anyone
-    OWNER = "owner"  # + rename/archive/delete the board, manage members
+    EDITOR = "editor"  # + rename the board; create/edit/archive cards, lists, labels, checklists; assign anyone
+    OWNER = "owner"  # + archive/delete the board, manage members
 
     @property
     def rank(self) -> int:

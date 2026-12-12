@@ -24,6 +24,7 @@ export interface BoardRepository {
   listBoards(): Promise<BoardSummary[]>
   createBoard(name: string, description: string | null): Promise<BoardData>
   getBoard(id: number): Promise<BoardData>
+  updateBoard(boardId: number, changes: { name?: string }): Promise<void>
 
   createList(boardId: number, name: string): Promise<ListData>
   updateList(listId: number, changes: { name?: string; isDone?: boolean; archived?: boolean }): Promise<void>

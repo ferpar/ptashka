@@ -29,6 +29,9 @@ export class HttpBoardRepository implements BoardRepository {
   async getBoard(id: number) {
     return toBoardData(await this.http.get<BoardDetailDTO>(`/api/boards/${id}`))
   }
+  async updateBoard(boardId: number, changes: { name?: string }) {
+    await this.http.patch(`/api/boards/${boardId}`, { name: changes.name })
+  }
 
   async createList(boardId: number, name: string) {
     const dto = await this.http.post<ListDTO>(`/api/boards/${boardId}/lists`, { name })

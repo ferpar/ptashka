@@ -7,6 +7,7 @@ import { initials } from '../format'
 import { ActivityPanel } from './ActivityPanel'
 import styles from './Board.module.css'
 import { BoardSettings } from './BoardSettings'
+import { BoardTitle } from './BoardTitle'
 import { CardModal } from './CardModal'
 import { monitorCardDrops } from './dnd'
 import { ListColumn } from './ListColumn'
@@ -38,7 +39,7 @@ export function BoardPage() {
       {(b) => (
         <div class={styles.boardPage}>
           <div class={styles.boardHeader}>
-            <h1>{b().name}</h1>
+            <BoardTitle board={b()} report={errors.report} />
             <div class={styles.members}>
               <For each={b().members}>
                 {(m) => <span class="avatar" title={`${m.displayName} (${m.role})`}>{initials(m.displayName)}</span>}

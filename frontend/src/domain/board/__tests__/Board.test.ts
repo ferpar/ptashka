@@ -34,6 +34,23 @@ describe('fine-grained reactivity (no UI involved)', () => {
   })
 })
 
+describe('renaming the board', () => {
+  it('shows the new name at once and saves it', async () => {
+    const { fake, board } = await setup()
+    const rename = board.rename('Work')
+    expect(board.name).toBe('Work') // Optimistic: before the server answers.
+    await rename
+    expect(fake.calls).toEqual(['update board 1 name=Work'])
+  })
+
+  it('goes back to the old name when the server refuses', async () => {
+    const { fake, board } = await setup()
+    fake.failNextBoardUpdate = true
+    await expect(board.rename('Work')).rejects.toThrow('Forbidden')
+    expect(board.name).toBe('Home')
+  })
+})
+
 describe('moving cards', () => {
   it('moves optimistically, then applies the server\'s answer', async () => {
     const { board, todo, done, card } = await setup()

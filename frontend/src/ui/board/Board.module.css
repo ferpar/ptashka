@@ -1,6 +1,7 @@
 .boardPage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .boardHeader { display: flex; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap; }
 .boardHeader h1 { font-size: 20px; }
+.titleInput { font-size: 20px; font-weight: 600; min-width: 240px; }
 .members { display: flex; gap: 2px; }
 .headerActions { margin-left: auto; display: flex; gap: 8px; }
 

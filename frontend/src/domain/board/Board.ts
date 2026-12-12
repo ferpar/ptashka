@@ -184,6 +184,20 @@ export class Board {
     await this.refreshCard(card) // Updates the comment count on the board.
   }
 
+  // ── The board itself ──
+
+  /** Optimistic, like renameList: the title changes at once and goes back if the server refuses. */
+  async rename(name: string): Promise<void> {
+    const previous = this.name
+    this.name$[1](name)
+    try {
+      await this.repo.updateBoard(this.id, { name })
+    } catch (err) {
+      this.name$[1](previous)
+      throw err
+    }
+  }
+
   // ── Lists, labels, members ──
 
   async addList(name: string): Promise<void> {

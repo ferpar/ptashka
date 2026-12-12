@@ -31,13 +31,24 @@ export function relativeTime(d: Date, now = Date.now()): string {
 
 const q = (s: unknown) => `“${String(s ?? '')}”`
 
+/** `changed` lists the fields; `from`/`to` carry the old and new name (descriptions are too long to keep). */
+function describeBoardUpdate(d: Record<string, unknown>): string {
+  const changed = d.changed as string[]
+  const parts: string[] = []
+  if (changed.includes('name')) {
+    parts.push(`renamed the board from ${q((d.from as Record<string, unknown>)?.name)} to ${q((d.to as Record<string, unknown>)?.name)}`)
+  }
+  if (changed.includes('description')) parts.push(parts.length ? 'edited its description' : 'edited the board description')
+  return parts.join(' and ')
+}
+
 /** One activity entry as a sentence (without the actor, which the UI shows separately). */
 export function describeActivity(entry: ActivityEntry): string {
   const d = entry.data
   const card = q(d.card_title)
   switch (entry.kind) {
     case 'board.created': return `created this board`
-    case 'board.updated': return `updated the board (${(d.changed as string[]).join(', ')})`
+    case 'board.updated': return describeBoardUpdate(d)
     case 'board.archived': return 'archived the board'
     case 'board.restored': return 'restored the board'
     case 'member.added': return `added ${d.user_name} as ${d.role}`

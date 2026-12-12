@@ -82,6 +82,17 @@ def card_detail(card: Json, board: Json, comments: list[Json], history: list[Jso
     }
 
 
+def _board_update(d: Json) -> str:
+    """`changed` lists the fields; `from`/`to` carry the old and new name (not the description)."""
+    changed = d.get("changed", [])
+    parts: list[str] = []
+    if "name" in changed:
+        parts.append(f"renamed the board from “{(d.get('from') or {}).get('name')}” to “{(d.get('to') or {}).get('name')}”")
+    if "description" in changed:
+        parts.append("edited its description" if parts else "edited the board description")
+    return " and ".join(parts)
+
+
 def describe(entry: Json) -> str:
     """One activity entry as a sentence, starting with who did it."""
     d = entry["data"]
@@ -90,7 +101,7 @@ def describe(entry: Json) -> str:
     kind = entry["kind"]
     text = {
         "board.created": "created the board",
-        "board.updated": f"updated the board ({', '.join(d.get('changed', []))})",
+        "board.updated": _board_update(d),
         "board.archived": "archived the board",
         "board.restored": "restored the board",
         "member.added": f"added {d.get('user_name')} as {d.get('role')}",
